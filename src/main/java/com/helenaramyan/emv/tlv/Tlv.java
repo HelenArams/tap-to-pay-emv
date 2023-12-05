@@ -33,6 +33,17 @@ public final class Tlv {
         return new Tlv(tag, value.clone(), List.of());
     }
 
+    public static Tlv constructed(String tagHex, Tlv... children) {
+        return constructed(Tag.of(tagHex), List.of(children));
+    }
+
+    public static Tlv constructed(Tag tag, List<Tlv> children) {
+        if (!tag.isConstructed()) {
+            throw new IllegalArgumentException("tag " + tag + " is primitive");
+        }
+        return new Tlv(tag, TlvEncoder.encode(children), children);
+    }
+
     public Tag tag() {
         return tag;
     }
