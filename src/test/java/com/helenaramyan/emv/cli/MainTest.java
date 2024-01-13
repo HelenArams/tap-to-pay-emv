@@ -1,0 +1,43 @@
+package com.helenaramyan.emv.cli;
+
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class MainTest {
+
+    private final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    private final ByteArrayOutputStream err = new ByteArrayOutputStream();
+
+    private int run(String... args) {
+        return Main.run(args, new PrintStream(out, true, StandardCharsets.UTF_8), new PrintStream(err, true, StandardCharsets.UTF_8));
+    }
+
+    @Test
+    void dumpExample() {
+        assertThat(run("dump", "examples/online-arqc.json")).isZero();
+        assertThat(out.toString(StandardCharsets.UTF_8)).contains("[6] GENERATE AC (ARQC)");
+    }
+
+    @Test
+    void tlv() {
+        assertThat(run("tlv", "9F36", "02", "001C")).isZero();
+        assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo("9F36 Application Transaction Counter (ATC) [2] 001C\n");
+    }
+
+    @Test
+    void usage() {
+        assertThat(run()).isEqualTo(2);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("usage");
+    }
+
+    @Test
+    void missingFileIsAnError() {
+        assertThat(run("dump", "nope.json")).isEqualTo(1);
+        assertThat(err.toString(StandardCharsets.UTF_8)).startsWith("error:");
+    }
+}
