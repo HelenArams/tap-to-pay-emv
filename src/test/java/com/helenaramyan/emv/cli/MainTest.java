@@ -40,4 +40,24 @@ class MainTest {
         assertThat(run("dump", "nope.json")).isEqualTo(1);
         assertThat(err.toString(StandardCharsets.UTF_8)).startsWith("error:");
     }
+
+    @Test
+    void arqcOk() {
+        assertThat(run("arqc", "examples/online-arqc.json", "--imk", "0123456789ABCDEFFEDCBA9876543210")).isZero();
+        assertThat(out.toString(StandardCharsets.UTF_8))
+                .contains("ARQC OK")
+                .contains("ARPC (ARC 3030) 671D4F0BDE3261EC");
+    }
+
+    @Test
+    void arqcWrongKey() {
+        assertThat(run("arqc", "examples/online-arqc.json", "--imk", "00112233445566778899AABBCCDDEEFF")).isEqualTo(3);
+        assertThat(out.toString(StandardCharsets.UTF_8)).contains("ARQC MISMATCH");
+    }
+
+    @Test
+    void arqcNeedsImk() {
+        assertThat(run("arqc", "examples/online-arqc.json")).isEqualTo(1);
+        assertThat(err.toString(StandardCharsets.UTF_8)).contains("--imk is required");
+    }
 }
