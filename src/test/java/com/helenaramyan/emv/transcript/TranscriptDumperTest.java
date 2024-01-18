@@ -18,7 +18,7 @@ class TranscriptDumperTest {
                 .contains("9F66 Terminal Transaction Qualifiers (TTQ) = 36000000")
                 .contains("-> AIP 1980 [cardholder verification, terminal risk management, CDA, EMV mode]")
                 .contains("-> AFL SFI 2, record 1 (1 for ODA)")
-                .contains("-> track 2: PAN 476173******0010, exp 2512, service code 201 (chip)")
+                .contains("-> track 2: PAN 476173******0010, exp 2512, service code 201 (chip), discretionary 0000012345678\n")
                 .contains("terminal asks for ARQC (go online)")
                 .contains("9A Transaction Date = 231128")
                 .contains("95 Terminal Verification Results (TVR) = 0000000000 (no bits set)")

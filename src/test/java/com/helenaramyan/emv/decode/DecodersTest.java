@@ -49,6 +49,12 @@ class DecodersTest {
     }
 
     @Test
+    void track2StripsPadNibble() {
+        Track2 t2 = Track2.parse(Hex.decode("4761739001010010D25122010000012345678F"));
+        assertThat(t2.discretionary()).isEqualTo("0000012345678");
+    }
+
+    @Test
     void cid() {
         Cid arqc = new Cid(0x80);
         assertThat(arqc.type()).isEqualTo(CryptogramType.ARQC);

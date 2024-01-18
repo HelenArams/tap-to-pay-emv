@@ -10,6 +10,10 @@ public record Track2(String pan, String expiry, String serviceCode, String discr
 
     public static Track2 parse(byte[] v) {
         String s = Hex.encode(v);
+        // odd number of nibbles -> one trailing 'F' pad, it is not part of the data
+        if (s.endsWith("F")) {
+            s = s.substring(0, s.length() - 1);
+        }
         int sep = s.indexOf('D');
         if (sep < 0) {
             throw new IllegalArgumentException("no field separator in track 2 data");
