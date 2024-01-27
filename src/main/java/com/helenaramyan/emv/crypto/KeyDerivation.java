@@ -67,4 +67,20 @@ public final class KeyDerivation {
         System.arraycopy(Des.encrypt3(mk, f2), 0, sk, 8, 8);
         return sk;
     }
+
+    /**
+     * Same derivation with AES (block size 16 = key size 16), so only one block:
+     * SK = AES(MK)[ATC || F0 || 00*13]. The AES master key has to be given directly,
+     * I haven't done the AES variant of the IMK -> MK step.
+     */
+    public static byte[] sessionKeyAes(byte[] mk, int atc) {
+        if (mk.length != 16) {
+            throw new IllegalArgumentException("only AES-128 master keys are supported");
+        }
+        byte[] f1 = new byte[16];
+        f1[0] = (byte) (atc >>> 8);
+        f1[1] = (byte) atc;
+        f1[2] = (byte) 0xF0;
+        return AesCmac.aes(mk, f1);
+    }
 }

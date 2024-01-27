@@ -35,6 +35,16 @@ class ArqcCheckTest {
     }
 
     @Test
+    void aesComputesOverTheSameInput() throws Exception {
+        // the sample card uses 3DES, so this must not match - but the MAC input is identical
+        KernelData d = TranscriptDumper.replay(TranscriptLoader.load(resource("online-arqc.json")));
+        ArqcCheck.Result r = ArqcCheck.verifyAes(d, Hex.decode("00112233445566778899AABBCCDDEEFF"), false);
+        assertThat(Hex.encode(r.computed())).isEqualTo("5673ED18BFFA843F");
+        assertThat(r.matches()).isFalse();
+        assertThat(r.arpc()).isNull();
+    }
+
+    @Test
     void transcriptWithoutGenerateAc() throws Exception {
         KernelData d = TranscriptDumper.replay(TranscriptLoader.load(resource("aid-fallback.txt")));
         assertThatThrownBy(() -> ArqcCheck.verify(d, IMK, false, APPROVED))

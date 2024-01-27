@@ -32,6 +32,14 @@ public final class Cryptograms {
         return RetailMac.mac(sessionKey, input, RetailMac.Padding.METHOD_2);
     }
 
+    /** AES flavour: CMAC (no extra padding, CMAC does its own), leftmost 8 bytes. */
+    public static byte[] applicationCryptogramAes(byte[] sessionKey, byte[] input) {
+        byte[] full = AesCmac.mac(sessionKey, input);
+        byte[] ac = new byte[8];
+        System.arraycopy(full, 0, ac, 0, 8);
+        return ac;
+    }
+
     /**
      * ARPC method 1 (Book 2 8.2.1): ARPC = 3DES(SK)[ARQC xor (ARC || 00*6)].
      * The issuer sends it back in tag 91 so the card can check the response really came

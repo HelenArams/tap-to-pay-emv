@@ -29,7 +29,7 @@ public final class ArqcCheck {
             sb.append("ARQC (card)     ").append(Hex.encode(expected)).append('\n');
             sb.append("ARQC (computed) ").append(Hex.encode(computed)).append('\n');
             sb.append(matches() ? "ARQC OK\n" : "ARQC MISMATCH\n");
-            if (matches()) {
+            if (matches() && arpc != null) {
                 sb.append(String.format("%-16s", "ARPC (ARC " + Hex.encode(arc) + ")")).append(Hex.encode(arpc)).append('\n');
             }
             return sb.toString();
@@ -44,6 +44,15 @@ public final class ArqcCheck {
      * @param arc        authorisation response code for the ARPC, e.g. "3030" = approved
      */
     public static Result verify(KernelData d, byte[] imk, boolean includeIad, byte[] arc) {
+        return run(d, imk, null, includeIad, arc);
+    }
+
+    /** AES variant: takes the ICC master key directly, no ARPC. */
+    public static Result verifyAes(KernelData d, byte[] aesMasterKey, boolean includeIad) {
+        return run(d, null, aesMasterKey, includeIad, null);
+    }
+
+    private static Result run(KernelData d, byte[] imk, byte[] aesMk, boolean includeIad, byte[] arc) {
         String pan = Hex.encode(need(d, "5A", "PAN")).replace("F", "");
         String psn = d.get("5F34").map(Hex::encode).orElse("00");
         byte[] atcBytes = need(d, "9F36", "ATC");
@@ -53,9 +62,14 @@ public final class ArqcCheck {
         byte[] cdol1Data = d.cdol1Data().orElseThrow(() -> new IllegalStateException("no GENERATE AC in transcript"));
         byte[] iad = includeIad ? need(d, "9F10", "IAD") : null;
 
+        byte[] input = Cryptograms.acInput(cdol1Data, aip, atc, iad);
+        if (aesMk != null) {
+            byte[] sk = KeyDerivation.sessionKeyAes(aesMk, atc);
+            byte[] computed = Cryptograms.applicationCryptogramAes(sk, input);
+            return new Result(pan, psn, atc, aesMk, sk, input, ac, computed, null, null);
+        }
         byte[] mk = KeyDerivation.masterKeyOptionA(imk, pan, psn);
         byte[] sk = KeyDerivation.sessionKey(mk, atc);
-        byte[] input = Cryptograms.acInput(cdol1Data, aip, atc, iad);
         byte[] computed = Cryptograms.applicationCryptogram(sk, input);
         byte[] arpc = Cryptograms.arpcMethod1(sk, computed, arc);
         return new Result(pan, psn, atc, mk, sk, input, ac, computed, arc, arpc);

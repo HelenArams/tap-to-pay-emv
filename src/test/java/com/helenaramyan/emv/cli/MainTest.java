@@ -50,6 +50,12 @@ class MainTest {
     }
 
     @Test
+    void arqcAes() {
+        assertThat(run("arqc", "examples/online-arqc-aes.json", "--aes-mk", "00112233445566778899AABBCCDDEEFF")).isZero();
+        assertThat(out.toString(StandardCharsets.UTF_8)).contains("ARQC OK").doesNotContain("ARPC");
+    }
+
+    @Test
     void arqcWrongKey() {
         assertThat(run("arqc", "examples/online-arqc.json", "--imk", "00112233445566778899AABBCCDDEEFF")).isEqualTo(3);
         assertThat(out.toString(StandardCharsets.UTF_8)).contains("ARQC MISMATCH");
