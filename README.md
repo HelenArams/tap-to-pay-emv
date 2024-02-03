@@ -59,12 +59,82 @@ make build           # target/emv.jar, a fat jar
 
 java -jar target/emv.jar dump examples/online-arqc.json
 java -jar target/emv.jar arqc examples/online-arqc.json --imk 0123456789ABCDEFFEDCBA9876543210
-java -jar target/emv.jar tlv 770E82021980940808010100100101 01
+java -jar target/emv.jar tlv 770E8202198094080801010010010101
 ```
 
 `arqc` exits 0 when the cryptogram matches and 3 when it doesn't, so it can be scripted.
 Options: `--iad` appends the whole 9F10 to the MAC input, `--arc` sets the response code for
 the ARPC (default `3030`), `--aes-mk` switches to AES with a given ICC master key.
+
+## Example output
+
+Steps 3, 4 and 6 of the sample transcript:
+
+```
+$ java -jar target/emv.jar dump examples/online-arqc.json
+...
+[3] GET PROCESSING OPTIONS
+  C-APDU 80A80000128310360000000000000015009BADBCAB084000
+    PDOL data:
+      9F66 Terminal Transaction Qualifiers (TTQ) = 36000000
+      9F02 Amount, Authorised (Numeric) = 000000001500
+      9F37 Unpredictable Number = 9BADBCAB
+      5F2A Transaction Currency Code = 0840
+  R-APDU SW 9000 OK
+    77 Response Message Template Format 2
+       82 Application Interchange Profile (AIP) [2] 1980
+       94 Application File Locator (AFL) [8] 0801010010010101
+    -> AIP 1980 [cardholder verification, terminal risk management, CDA, EMV mode]
+    -> AFL SFI 1, record 1
+    -> AFL SFI 2, record 1 (1 for ODA)
+
+[4] READ RECORD SFI 1 #1
+  C-APDU 00B2010C00
+    SFI 1 record 1
+  R-APDU SW 9000 OK
+    70 READ RECORD Response Message Template
+       57 Track 2 Equivalent Data [19] 4761739001010010D25122010000012345678F
+       5F20 Cardholder Name [9] 544553542F43415244  "TEST/CARD"
+    -> track 2: PAN 476173******0010, exp 2512, service code 201 (chip), discretionary 0000012345678
+
+[6] GENERATE AC (ARQC)
+  C-APDU 80AE80001D000000001500000000000000084000000000000840231128009BADBCAB00
+    terminal asks for ARQC (go online)
+    CDOL1 data:
+      9F02 Amount, Authorised (Numeric) = 000000001500
+      9F03 Amount, Other (Numeric) = 000000000000
+      9F1A Terminal Country Code = 0840
+      95 Terminal Verification Results (TVR) = 0000000000 (no bits set)
+      5F2A Transaction Currency Code = 0840
+      9A Transaction Date = 231128
+      9C Transaction Type = 00
+      9F37 Unpredictable Number = 9BADBCAB
+  R-APDU SW 9000 OK
+    77 Response Message Template Format 2
+       9F27 Cryptogram Information Data (CID) [1] 80
+       9F36 Application Transaction Counter (ATC) [2] 001C
+       9F26 Application Cryptogram [8] 387242FB57E15B83
+       9F10 Issuer Application Data (IAD) [7] 06010A03A0A000
+    -> CID ARQC (go online)
+    -> ATC 001C
+    -> AC  387242FB57E15B83
+    -> IAD 06010A03A0A000
+```
+
+And the issuer side check:
+
+```
+$ java -jar target/emv.jar arqc examples/online-arqc.json --imk 0123456789ABCDEFFEDCBA9876543210
+PAN / PSN       4761739001010010 / 01
+ATC             001C
+ICC master key  2F02C8B0E9CBC7B05B5167F7A1CDE6E5
+session key     0FF7B849D05954D7F561EC09B88A2E01
+MAC input       000000001500000000000000084000000000000840231128009BADBCAB1980001C
+ARQC (card)     387242FB57E15B83
+ARQC (computed) 387242FB57E15B83
+ARQC OK
+ARPC (ARC 3030) 671D4F0BDE3261EC
+```
 
 ## Transcripts
 
